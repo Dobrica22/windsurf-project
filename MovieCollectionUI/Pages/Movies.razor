@@ -1,0 +1,72 @@
+@page "/movies"
+@using MovieCollectionUI.Models
+@using MovieCollectionUI.Services
+@inject MovieService MovieService
+@inject NavigationManager Navigation
+
+<PageTitle>Movie Collection</PageTitle>
+
+<h1>Movie Collection</h1>
+
+@if (movies == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="mb-3">
+        <button class="btn btn-primary" @onclick="() => Navigation.NavigateTo("/movies/new")">Add New Movie</button>
+    </div>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Director</th>
+                <th>Year</th>
+                <th>Genre</th>
+                <th>Rating</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var movie in movies)
+            {
+                <tr>
+                    <td>@movie.Title</td>
+                    <td>@movie.Director</td>
+                    <td>@movie.ReleaseYear</td>
+                    <td>@movie.Genre</td>
+                    <td>@(movie.Rating?.ToString("0.0") ?? "N/A")</td>
+                    <td>
+                        <button class="btn btn-sm btn-info me-2" @onclick="() => EditMovie(movie.Id)">Edit</button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => DeleteMovie(movie.Id)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Movie>? movies;
+
+    protected override async Task OnInitializedAsync()
+    {
+        movies = await MovieService.GetMoviesAsync();
+    }
+
+    private void EditMovie(int id)
+    {
+        Navigation.NavigateTo($"movies/edit/{id}");
+    }
+
+    private async Task DeleteMovie(int id)
+    {
+        if (await JSRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete this movie?"))
+        {
+            await MovieService.DeleteMovieAsync(id);
+            movies = await MovieService.GetMoviesAsync();
+        }
+    }
+}

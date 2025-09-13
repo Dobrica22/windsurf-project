@@ -1,0 +1,118 @@
+@page "/movies/new"
+@page "/movies/edit/{Id:int}"
+@using MovieCollectionUI.Models
+@using MovieCollectionUI.Services
+@inject MovieService MovieService
+@inject NavigationManager Navigation
+@inject ILogger<MovieEdit> Logger
+
+<PageTitle>@(IsEdit ? "Edit Movie" : "Add New Movie")</PageTitle>
+
+<h1>@(IsEdit ? "Edit Movie" : "Add New Movie")</h1>
+
+<EditForm Model="@movie" OnValidSubmit="HandleValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="mb-3">
+        <label for="title" class="form-label">Title *</label>
+        <InputText id="title" class="form-control" @bind-Value="movie.Title" />
+        <ValidationMessage For="@(() => movie.Title)" />
+    </div>
+
+    <div class="mb-3">
+        <label for="description" class="form-label">Description</label>
+        <InputTextArea id="description" class="form-control" @bind-Value="movie.Description" rows="3" />
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label for="releaseYear" class="form-label">Release Year *</label>
+            <InputNumber id="releaseYear" class="form-control" @bind-Value="movie.ReleaseYear" />
+            <ValidationMessage For="@(() => movie.ReleaseYear)" />
+        </div>
+        <div class="col-md-6 mb-3">
+            <label for="duration" class="form-label">Duration (minutes) *</label>
+            <InputNumber id="duration" class="form-control" @bind-Value="movie.DurationInMinutes" />
+            <ValidationMessage For="@(() => movie.DurationInMinutes)" />
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label for="director" class="form-label">Director *</label>
+            <InputText id="director" class="form-control" @bind-Value="movie.Director" />
+            <ValidationMessage For="@(() => movie.Director)" />
+        </div>
+        <div class="col-md-6 mb-3">
+            <label for="genre" class="form-label">Genre</label>
+            <InputText id="genre" class="form-control" @bind-Value="movie.Genre" />
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label for="rating" class="form-label">Rating (0-10)</label>
+        <InputNumber id="rating" class="form-control" @bind-Value="movie.Rating" step="0.1" min="0" max="10" />
+        <div class="form-text">Enter a value between 0 and 10</div>
+    </div>
+
+    <div class="mb-3">
+        <button type="submit" class="btn btn-primary me-2">Save</button>
+        <button type="button" class="btn btn-secondary" @onclick="Cancel">Cancel</button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Movie movie = new();
+    private bool IsEdit => Id != 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (IsEdit)
+        {
+            var existingMovie = await MovieService.GetMovieAsync(Id);
+            if (existingMovie != null)
+            {
+                movie = existingMovie;
+            }
+            else
+            {
+                Navigation.NavigateTo("/movies");
+            }
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        try
+        {
+            bool success;
+            
+            if (IsEdit)
+            {
+                success = await MovieService.UpdateMovieAsync(movie);
+            }
+            else
+            {
+                success = await MovieService.CreateMovieAsync(movie);
+            }
+
+            if (success)
+            {
+                Navigation.NavigateTo("/movies");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error saving movie");
+        }
+    }
+
+    private void Cancel()
+    {
+        Navigation.NavigateTo("/movies");
+    }
+}
